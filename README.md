@@ -72,7 +72,7 @@ Delete `accounts.txt` once the accounts are added.
 | File | What it controls |
 |---|---|
 | `config/codebook.yaml` | Sentiment and legitimacy keywords (from the brief). The only place keywords live. |
-| `config/hashtags.yaml` | Hashtag, variants, typos to watch, whether `#Rohingya #Malaysia` counts, collection window. |
+| `config/hashtags.yaml` | What X is searched for: `search_by: hashtags` (main, variants, typos, `additional` tags) or `search_by: keywords` (the `keywords` list, e.g. `rohingya malaysia`; all results are in scope). Also the Malaysia-context terms, whether to require them, `keep_languages` (default Malay + English; other languages are dropped unless they mention Malaysia), the Malay/Indonesian marker words, and the collection window. |
 | `config/rules.yaml` | How keywords are matched and combined: negators, slang spellings, conflict rule, review triggers. |
 | `config/stopwords_bm.txt` | Malay words left out of the word cloud. |
 | `.env` | Secrets and path overrides (see `.env.example`). |
@@ -195,7 +195,7 @@ data/                      (gitignored; mounted into Docker)
 ## Development
 
 ```bash
-uv run pytest          # 45 tests; the export test needs the template in templates/
+uv run pytest          # 70 tests; the export test needs the template in templates/
 ```
 
 | Module | Responsibility |

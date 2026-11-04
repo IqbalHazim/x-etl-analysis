@@ -101,3 +101,24 @@ def test_conflicting_codebook_is_rejected(rules):
     codebook.sentiment[5].en.append("cheap")  # already score 4
     with pytest.raises(ValueError, match="cheap"):
         Engine(codebook, rules)
+
+
+def test_legitimacy_tie_goes_to_denied_and_is_flagged(engine):
+    # Pilot-week post: "kedai" (cognitive Granted) + "haram" (cognitive Denied).
+    r = engine.score("kedai indo+rohingya haram berkonsepkan mamak")
+    assert r.legitimacy["cognitive"] == "Denied"
+    assert "mixed_cognitive" in r.review_reasons
+
+
+@pytest.mark.parametrize("tie,expected", [("granted", "Granted"), ("na", "NA")])
+def test_legitimacy_tie_rule_is_configurable(rules, tie, expected):
+    tie_rules = rules.model_copy(deep=True)
+    tie_rules.legitimacy.tie = tie
+    engine = Engine(load_codebook(CONFIG / "codebook.yaml"), tie_rules)
+    assert engine.score("kedai haram").legitimacy["cognitive"] == expected
+
+
+def test_no_legitimacy_keyword_is_na_without_flag(engine):
+    r = engine.score("hari ini hujan")
+    assert set(r.legitimacy.values()) == {"NA"}
+    assert not any(reason.startswith("mixed_") for reason in r.review_reasons)

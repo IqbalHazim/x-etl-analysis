@@ -150,14 +150,14 @@ class Engine:
         agreeing = sum(band(s) == band(score) for s in scores)
         return score, round(agreeing / len(scores), 2)
 
-    @staticmethod
-    def _legitimacy(kind: str, matches: list[Match], reasons: list[str]) -> str:
+    def _legitimacy(self, kind: str, matches: list[Match], reasons: list[str]) -> str:
         labels = [m.label for m in matches_of(matches, kind)]
         granted, denied = labels.count(GRANTED), labels.count(DENIED)
-        if granted == denied:
-            if granted:
-                reasons.append(f"mixed_{kind}")
+        if not labels:
             return NA
+        if granted == denied:
+            reasons.append(f"mixed_{kind}")
+            return {"denied": DENIED, "granted": GRANTED, "na": NA}[self.rules.legitimacy.tie]
         return GRANTED if granted > denied else DENIED
 
     def _has_sarcasm_marker(self, clauses: list[list[str]]) -> bool:

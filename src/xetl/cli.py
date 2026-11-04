@@ -23,6 +23,7 @@ app = typer.Typer(help="X ETL and sentiment/legitimacy analysis.", no_args_is_he
 validate_app = typer.Typer(help="Human validation: coding sheets and kappa.", no_args_is_help=True)
 app.add_typer(validate_app, name="validate")
 
+
 RunOpt = typer.Option("pilot", "--run", "-r", help="Run name; keeps each run's data separate.")
 DateOpt = {"formats": ["%Y-%m-%d"]}
 
@@ -40,6 +41,8 @@ def _window(since: datetime | None, until: datetime | None) -> tuple[date, date]
 def main(verbose: bool = typer.Option(False, "--verbose", "-v", help="Debug logging.")) -> None:
     level = "DEBUG" if verbose else get_settings().log_level
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    if not verbose:
+        logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per request otherwise
 
 
 @app.command()
@@ -53,7 +56,10 @@ def info() -> None:
     typer.echo(f"data dir:    {settings.data_dir.resolve()}")
     typer.echo(f"template:    {_status(settings.template_path)}")
     typer.echo(f"accounts db: {_status(settings.accounts_db)}")
-    typer.echo(f"hashtags:    {', '.join('#' + t for t in hashtags.tags)}")
+    if hashtags.search_by == "keywords":
+        typer.echo(f"X search:    keywords: {' | '.join(hashtags.keywords)}")
+    else:
+        typer.echo(f"X search:    hashtags: {', '.join('#' + t for t in hashtags.tags)}")
     typer.echo(f"window:      {hashtags.window.since} to {hashtags.window.until} (exclusive)")
     typer.echo(f"codebook v{codebook.version}")
     for score, level in codebook.sentiment.items():
@@ -89,7 +95,7 @@ def extract(
     start, end = _window(since, until)
     counts = run_extract(settings, hashtags, run, start, end, limit_per_day)
     record_step(settings, run, "extract", since=start, until=end, posts_per_day=counts,
-                hashtags=hashtags.model_dump(mode="json"))  # fmt: skip
+                query=hashtags.model_dump(mode="json"))  # fmt: skip
     typer.echo(f"extracted {sum(counts.values())} posts over {len(counts)} days")
 
 

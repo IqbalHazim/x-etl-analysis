@@ -34,6 +34,7 @@ class SentimentRules(_Strict):
 
 class LegitimacyRules(_Strict):
     neutral_policy: Literal["keep", "na"] = "keep"
+    tie: Literal["denied", "granted", "na"] = "denied"
 
 
 class ReviewRules(_Strict):

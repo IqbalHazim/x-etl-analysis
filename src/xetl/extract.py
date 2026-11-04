@@ -23,9 +23,12 @@ from xetl.text import mask_mentions
 
 log = logging.getLogger(__name__)
 
+RATE_LIMIT_WAIT = 30 * 60  # seconds to wait for a rate-limited account before giving up
 
-def sanitize(tweet: Any, salt: str) -> dict[str, Any]:
-    """Keep only the fields we need, with the author hashed and mentions masked."""
+
+def sanitize(tweet: Any, salt: str, search_by: str = "hashtags") -> dict[str, Any]:
+    """Keep only the fields we need, with the author hashed and mentions masked.
+    `search_by` records how the post was found, which decides its scope later."""
     retweeted, quoted = tweet.retweetedTweet, tweet.quotedTweet
     return {
         "tweet_id": tweet.id_str,
@@ -43,6 +46,8 @@ def sanitize(tweet: Any, salt: str) -> dict[str, Any]:
         "in_reply_to_id": tweet.inReplyToTweetIdStr,
         "retweeted_id": retweeted.id_str if retweeted else None,
         "quoted_id": quoted.id_str if quoted else None,
+        "source": "x",
+        "search_by": search_by,
     }
 
 
@@ -67,7 +72,8 @@ async def _extract(
         with part.open("w", encoding="utf-8") as f:
             async with aclosing(api.search(query, limit=limit)) as tweets:
                 async for tweet in tweets:
-                    f.write(json.dumps(sanitize(tweet, salt), ensure_ascii=False) + "\n")
+                    record = sanitize(tweet, salt, config.search_by)
+                    f.write(json.dumps(record, ensure_ascii=False) + "\n")
                     n += 1
         part.rename(out)
         counts[day.isoformat()] = n
@@ -84,6 +90,8 @@ def run_extract(
         )
     out_dir = settings.stage_dir("raw", run)
     out_dir.mkdir(parents=True, exist_ok=True)
-    api = API(str(settings.accounts_db), raise_when_no_account=True)
+    # Wait out X's rate limits (accounts are locked ~15 min after ~50 searches), but
+    # fail right away if no account is active at all (banned or logged out).
+    api = API(str(settings.accounts_db), raise_when_no_account=True, wait_timeout=RATE_LIMIT_WAIT)
     salt = settings.author_hash_salt.get_secret_value()
     return asyncio.run(_extract(api, config, out_dir, since, until, limit, salt))

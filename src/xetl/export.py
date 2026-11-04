@@ -31,8 +31,8 @@ RANGE_RE = re.compile(r"Coded_Data!\$([A-Z]+)\$2:\$\1\$\d+")
 BAND_FORMULA = '=IF(C{r}<=2,"Negative",IF(C{r}=3,"Neutral","Positive"))'
 WORD_TABLE_FIRST_ROW = 26  # Word_Cloud!A25 holds the "Word | Frequency" header
 WORD_TABLE_SIZE = 50
-TRACE_COLUMNS = ["tweet_id", "post_type", "hashtag_match", "lang_detected", "needs_review",
-                 "review_reasons", "matched_keywords"]  # fmt: skip
+TRACE_COLUMNS = ["tweet_id", "source", "post_type", "hashtag_match", "malaysia_context",
+                 "lang_detected", "needs_review", "review_reasons", "matched_keywords"]  # fmt: skip
 
 
 def write_row(ws: Worksheet, row: int, values: list) -> None:
@@ -98,10 +98,12 @@ def write_workbook(
     for i, row in enumerate(coded.itertuples(index=False)):
         r = i + 2
         write_row(coded_ws, r, [
-            row.tweet_id, row.text_clean, int(row.sentiment_score), BAND_FORMULA.format(r=r),
+            row.tweet_id, row.text_clean, int(row.sentiment_score), None,
             row.legitimacy_cognitive, row.legitimacy_pragmatic, row.legitimacy_moral,
             float(row.model_confidence), "N",  # manually_reviewed: set to Y by the reviewer
         ])  # fmt: skip
+        # Set directly, not via write_row, which stores anything starting with "=" as text.
+        coded_ws.cell(row=r, column=4, value=BAND_FORMULA.format(r=r))
 
     for name in ("Sentiment_Summary", "Legitimacy_Summary"):
         for ws_row in wb[name].iter_rows():
@@ -128,8 +130,7 @@ def write_workbook(
     for cell in trace[1]:
         cell.font = Font(bold=True)
     for i, row in enumerate(coded[TRACE_COLUMNS].itertuples(index=False)):
-        values = list(row)
-        values[4] = "Y" if values[4] else "N"
+        values = [("Y" if v else "N") if isinstance(v, bool) else v for v in row]
         write_row(trace, i + 2, values)
 
     wb.calculation.fullCalcOnLoad = True  # formulas have no cached values until Excel recalcs

@@ -1,10 +1,83 @@
+# What to search X for:
+#   hashtags - the hashtags below (primary, variants, typos, additional)
+#   keywords - the `keywords` list instead; the hashtags are then only used to
+#              label posts in the stats. All keyword-search results are in scope.
+search_by: keywords
+
+# One X search per entry, combined with OR. Words in one entry must all appear,
+# so "rohingya malaysia" finds posts containing both words (in any order, any
+# case, hashtags included). X operators also work, e.g.
+#   "rohingya (malaysia OR selangor OR KL)"  or  "rohingya lang:in"
+keywords:
+  - rohingya malaysia
+  # X tags Malay posts as Indonesian ("in"); "lang:ms" returned 0 posts in the pilot
+  # week, "lang:in" 33. Includes Indonesian posts too: see malaysia_context.
+  - rohingya lang:in
+
 primary: RohingyaMalaysia
 variants:
   - Rohingya_Malaysia
 candidate_typos:
   - RohingyaMalaysiaa
   - RohingyaMalayisa
+
+# Broader hashtags, added after the pilot (2026-10-30): #RohingyaMalaysia alone
+# had ~3 posts in the whole collection window. Posts with any of these are in scope.
+additional:
+  - Rohingya
+
+# #Rohingya and #Malaysia as two separate tags. Already covered while #Rohingya
+# is in `additional`; only matters if that is removed.
 include_split_pair: false
+
+# #Rohingya is used worldwide (Myanmar, Bangladesh, Indonesia/Aceh). Every post is
+# flagged `malaysia_context` when its text or hashtags mention one of these terms.
+# Set to true to keep only those posts. Open client question.
+require_malaysia_context: false
+
+# Keep only posts in these languages (our own detection, `lang_detected`), plus
+# posts in any language that mention Malaysia. Decided 2026-11-01: drop Indonesian
+# posts (`rohingya lang:in` also returns Indonesian ones, mostly about Aceh) and
+# other languages X mislabels as "in". Empty list = keep every language.
+keep_languages: [ms, en]
+
+# Malay vs Indonesian: lingua guesses, then these words settle it. A post is
+# Malay if it has more Malay markers than Indonesian ones, and vice versa; a tie
+# keeps lingua's guess. Whole lowercase words only.
+malay_markers: [tak, kat, nak, je, jer, ni, tu, sgt, awak, korang, kitorang, diorang,
+                dorang, depa, camne, mcm, macam, sbb, boleh, sikit, takde, xde, kerajaan,
+                bangla, pati, lepastu, bas, polis, kedai, percuma, wang, indon]
+indonesian_markers: [gak, nggak, ngga, enggak, ga, aja, banget, sih, dong, deh, kok,
+                     gitu, gini, emang, gue, gua, lu, elo, udah, bikin, kalian, bisa,
+                     polisi, uang, pemerintah, toko, gratis, kayak, gimana, aceh,
+                     indonesia, jakarta, medan]
+
+malaysia_context_terms:
+  - malaysia
+  - malaysian
+  - msia
+  - kuala lumpur
+  - kl
+  - selangor
+  - penang
+  - pulau pinang
+  - johor
+  - kedah
+  - perak
+  - pahang
+  - kelantan
+  - terengganu
+  - melaka
+  - negeri sembilan
+  - sabah
+  - sarawak
+  - putrajaya
+  - cameron highlands
+  - selayang
+  - ampang
+  - klang
+  - pati  # pendatang asing tanpa izin: Malaysian term for undocumented migrants
+
 window:
   since: 2025-06-01
   until: 2026-09-01

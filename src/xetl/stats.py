@@ -58,9 +58,15 @@ def build_report(
         "# Pilot pull statistics",
         f"- Posts collected: **{len(tweets)}** (after removing duplicate IDs)",
         f"- In scope: **{len(scope)}**",
+        f"- Dropped by language ({', '.join(config.keep_languages) or 'none'} kept; posts "
+        f"mentioning Malaysia always kept): "
+        f"{int(tweets.get('excluded_language', pd.Series(dtype=bool)).sum())}",
         f"- Days covered: {n_days}; mean {per_day_mean:.1f} in-scope posts/day",
         f"- Full-window estimate ({config.window.since} to {config.window.until}, "
         f"{window_days} days): **~{per_day_mean * window_days:,.0f} posts**",
+        f"- In scope and mentioning Malaysia (`malaysia_context`): "
+        f"**{int(scope['malaysia_context'].sum())}** "
+        f"(~{scope['malaysia_context'].sum() / n_days * window_days:,.0f} over the full window)",
         f"- Posts sharing identical text with another post: "
         f"{int((scope['duplicate_text_count'] > 1).sum())}",
         "\n## Posts per day (in scope, %s)\n" % tz,
