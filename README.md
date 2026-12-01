@@ -147,15 +147,20 @@ The engine (`src/xetl/engine.py`) is rule-based (Option A), using only the codeb
    as the brief intends). Within a dimension the **longest phrase wins**:
    - `tak sokong` (2) is matched instead of `sokong` (4)
    - `macam mana boleh jual` (cognitive Denied) is matched instead of `jual` (Granted)
+   - an **ignore phrase** (`ignore_phrases` in `rules.yaml`) beats the keyword inside it and
+     scores nothing: `tanah air` (homeland) is not the land-grab `tanah`, `lebih baik` is not `baik`
 3. **Negation.** A negator up to 2 tokens before a keyword flips it: `tak murah` → sentiment 2,
    pragmatic Denied. Negation doesn't reach past punctuation or into an earlier match.
+   Topic words in `negation_exempt` (`beranak`, `tanah`, …) are never flipped.
 4. **Combine.**
    - Sentiment is the rounded mean of the matched scores (`combine: mean`). No match gives 3.
-   - Each legitimacy type takes the majority direction. A tie gives NA and a review flag.
+   - Each legitimacy type takes the majority direction. A tie goes to `tie` in `rules.yaml`
+     (default Denied) and is flagged for review.
 5. **Confidence** (`model_confidence`): the share of matched sentiment keywords that agree with the
    final band. 0 when nothing matched.
 6. **Review flags** (`needs_review`, with reasons):
-   - no sentiment keyword
+   - no sentiment keyword, only if `flag_no_keyword: true` (off by default: it would flag ~80%
+     of posts; `sentiment_matched` and the stats report count these posts instead)
    - mixed polarity
    - confidence below 0.6
    - sarcasm cue alongside a positive match (the brief's `wah bagus lah…` example)
@@ -195,7 +200,7 @@ data/                      (gitignored; mounted into Docker)
 ## Development
 
 ```bash
-uv run pytest          # 70 tests; the export test needs the template in templates/
+uv run pytest          # 77 tests; the export test needs the template in templates/
 ```
 
 | Module | Responsibility |

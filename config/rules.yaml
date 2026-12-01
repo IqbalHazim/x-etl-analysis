@@ -36,6 +36,41 @@ matching:
   spelling_case_sensitive:
     x: tak
 
+  # Phrases that contain a keyword but not the meaning the codebook intends.
+  # They are skipped in every dimension, e.g. "tanah air" (homeland) is not the
+  # land-grab "tanah". Picked from the most common phrases in run kw-full.
+  ignore_phrases:
+    - tanah air
+    - tanah melayu
+    - tanah merah        # place name
+    - tanah runtuh       # landslide
+    - tanah perkuburan
+    - pejabat tanah
+    - pemilik tanah
+    - sekolah kebangsaan
+    - sekolah menengah
+    - sekolah rendah
+    - sekolah kerajaan
+    - baju sekolah
+    - budak sekolah
+    - cuti sekolah
+    - zaman sekolah
+    - jalan kebun        # place name
+    - lebih baik         # "better to", "rather"
+    - nasib baik         # "luckily"
+    - baik pulih         # "repair"
+    - buang masa         # "waste time"
+    - best friend
+    - best way
+    - my best
+    - their best
+    - our best
+
+  # Topic words from codebook v2. They are negative because of the topic, not
+  # as a judgment, so a negator does not flip them: "x beranak" is still about
+  # the same complaint, not a positive post.
+  negation_exempt: [tanah, sekolah, kebun, beranak, berlambak, penyamun, parasit]
+
 sentiment:
   # How several matched keywords become one 1-5 score:
   #   mean    - rounded average of the matched scores (4 and 5 -> 5, 2 and 4 -> 3)
@@ -60,6 +95,10 @@ legitimacy:
 
 review:
   # Tweets get needs_review = Y when any of these apply.
+  # Posts with no sentiment keyword (~80% in run kw-full) are too many to review
+  # by hand. With false they still score no_match_score but are not flagged;
+  # the stats report counts them separately.
+  flag_no_keyword: false
   min_confidence: 0.6
   # Sarcasm cue + a positive match, e.g. "wah bagus lah, ... tak payah lesen".
   sarcasm_markers: [wah, konon, kononnya, yeah right, pandai la, pandai lah, bagus la,

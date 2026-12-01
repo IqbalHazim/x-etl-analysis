@@ -10,7 +10,7 @@ from xetl.engine import Engine, band
 
 CODED_COLUMNS = [
     "sentiment_score", "sentiment_band", "legitimacy_cognitive", "legitimacy_pragmatic",
-    "legitimacy_moral", "model_confidence", "needs_review", "review_reasons",
+    "legitimacy_moral", "model_confidence", "sentiment_matched", "needs_review", "review_reasons",
     "matched_keywords", "matches_json",
 ]  # fmt: skip
 
@@ -32,6 +32,7 @@ def score_frame(df: pd.DataFrame, engine: Engine) -> pd.DataFrame:
             "legitimacy_pragmatic": [r.legitimacy["pragmatic"] for r in results],
             "legitimacy_moral": [r.legitimacy["moral"] for r in results],
             "model_confidence": [r.confidence for r in results],
+            "sentiment_matched": [any(m.dimension == "sentiment" for m in r.matches) for r in results],
             "needs_review": [r.needs_review for r in results],
             "review_reasons": ["; ".join(r.review_reasons) for r in results],
             "matched_keywords": [describe_matches(r) for r in results],

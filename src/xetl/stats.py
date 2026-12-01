@@ -17,9 +17,11 @@ def md_table(df: pd.DataFrame) -> str:
     return "\n".join([header, rule, *rows])
 
 
-def counts(series: pd.Series, name: str) -> pd.DataFrame:
+def counts(series: pd.Series, name: str, total: int | None = None) -> pd.DataFrame:
+    """Value counts with % of `total` (default: the series length)."""
     table = series.value_counts().rename_axis(name).reset_index(name="posts")
-    table["%"] = (100 * table["posts"] / max(len(series), 1)).round(1)
+    total = len(series) if total is None else total
+    table["%"] = (100 * table["posts"] / max(total, 1)).round(1)
     return table
 
 
@@ -95,16 +97,34 @@ def build_report(
         sections += [
             "\n## Sentiment (scored posts)\n",
             md_table(counts(coded["sentiment_score"].sort_values(), "score")),
+            *unmatched_line(coded),
             "\n## Legitimacy (scored posts)\n",
             md_table(legitimacy),
             f"\nFlagged for manual review: **{int(coded['needs_review'].sum())}** "
             f"of {len(coded)} ({100 * coded['needs_review'].mean():.1f}%)",
             "\n",
-            md_table(counts(coded["review_reasons"].str.split("; ").explode()
-                            .replace("", pd.NA).dropna()
-                            .str.replace(r":.*", "", regex=True), "reason")),  # fmt: skip
+            "Share of scored posts; a post can have several reasons.\n",
+            md_table(counts(review_reasons(coded), "reason", total=len(coded))),
         ]
     return "\n".join(sections) + "\n"
+
+
+def review_reasons(coded: pd.DataFrame) -> pd.Series:
+    """One entry per post and reason; "ambiguous_keyword:haram" counts as "ambiguous_keyword"."""
+    per_post = coded["review_reasons"].map(
+        lambda text: sorted({r.split(":")[0] for r in text.split("; ") if r})
+    )
+    return per_post.explode().dropna()
+
+
+def unmatched_line(coded: pd.DataFrame) -> list[str]:
+    if "sentiment_matched" not in coded:
+        return []
+    unmatched = ~coded["sentiment_matched"].astype(bool)
+    return [
+        f"\nNo sentiment keyword matched (given the default score): "
+        f"**{int(unmatched.sum())}** ({100 * unmatched.mean():.1f}%)"
+    ]
 
 
 def run_stats(settings: Settings, config: HashtagConfig, run: str) -> Path:

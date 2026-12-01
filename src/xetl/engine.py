@@ -16,6 +16,7 @@ from xetl.text import segments
 
 LEGITIMACY_TYPES = ("cognitive", "pragmatic", "moral")
 GRANTED, DENIED, NA = "Granted", "Denied", "NA"
+IGNORE = "ignore"  # label for rules.matching.ignore_phrases
 
 
 def band(score: int) -> str:
@@ -59,6 +60,10 @@ class PhraseMatcher:
             for n in range(min(self.max_len, len(tokens) - i), 0, -1):
                 phrase = tuple(tokens[i : i + n])
                 if phrase in self.phrases:
+                    if self.phrases[phrase] == IGNORE:
+                        i += n
+                        last_match_end = i
+                        break
                     # Look back for a negator, but not into an earlier match:
                     # in "tak berbaloi murah", "tak" belongs to "tak berbaloi".
                     lookback = tokens[max(last_match_end, i - window) : i]
@@ -76,6 +81,8 @@ class Engine:
         m = rules.matching
         self._tokenize = lambda text: segments(text, m.spelling, m.spelling_case_sensitive)
         self._negators = set(m.negators)
+        self._negation_exempt = set(m.negation_exempt)
+        self._ignore = [tuple(self._flat(p)) for p in m.ignore_phrases]
 
         self.sentiment = PhraseMatcher(
             self._phrases({str(score): level for score, level in codebook.sentiment.items()})
@@ -103,6 +110,10 @@ class Engine:
                         f"keyword {keyword!r} is listed as both {phrases[phrase]} and {label}"
                     )
                 phrases[phrase] = label
+        for phrase in self._ignore:
+            if phrase in phrases:
+                raise ValueError(f"ignore phrase {' '.join(phrase)!r} is also a keyword")
+            phrases[phrase] = IGNORE
         return phrases
 
     def score(self, text: str) -> Result:
@@ -111,11 +122,13 @@ class Engine:
         clauses = self._tokenize(text)
         for tokens in clauses:
             for phrase, label, negated in self.sentiment.find(tokens, self._negators, window):
+                negated = negated and " ".join(phrase) not in self._negation_exempt
                 if negated:
                     label = str(6 - int(label))  # 4 <-> 2, 5 <-> 1, 3 stays 3
                 matches.append(Match("sentiment", " ".join(phrase), label, negated))
             for kind, matcher in self.legitimacy.items():
                 for phrase, label, negated in matcher.find(tokens, self._negators, window):
+                    negated = negated and " ".join(phrase) not in self._negation_exempt
                     if negated:
                         label = DENIED if label == GRANTED else GRANTED
                     matches.append(Match(kind, " ".join(phrase), label, negated))
@@ -139,7 +152,8 @@ class Engine:
     def _sentiment(self, matches: list[Match], reasons: list[str]) -> tuple[int, float]:
         scores = [int(m.label) for m in matches_of(matches, "sentiment")]
         if not scores:
-            reasons.append("no_sentiment_keyword")
+            if self.rules.review.flag_no_keyword:
+                reasons.append("no_sentiment_keyword")
             return self.rules.sentiment.no_match_score, 0.0
         if self.rules.sentiment.combine == "mean":
             score = math.floor(sum(scores) / len(scores) + 0.5)
