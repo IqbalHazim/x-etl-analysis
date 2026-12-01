@@ -20,8 +20,13 @@ class Matching(_Strict):
     negation_window: int = Field(ge=0)
     spelling: dict[str, str] = {}
     spelling_case_sensitive: dict[str, str] = {}
+    # Phrases that contain a keyword but not its meaning ("tanah air"): consumed
+    # and never scored, in every dimension.
+    ignore_phrases: list[str] = []
+    # Topic words a negator does not flip ("x beranak" stays negative).
+    negation_exempt: list[str] = []
 
-    @field_validator("negators")
+    @field_validator("negators", "ignore_phrases", "negation_exempt")
     @classmethod
     def lowercase(cls, words: list[str]) -> list[str]:
         return [w.strip().lower() for w in words]
@@ -38,6 +43,9 @@ class LegitimacyRules(_Strict):
 
 
 class ReviewRules(_Strict):
+    # False: posts that match no sentiment keyword still get no_match_score but
+    # are not flagged; they are counted separately (sentiment_matched = False).
+    flag_no_keyword: bool = True
     min_confidence: float = Field(0.6, ge=0, le=1)
     sarcasm_markers: list[str] = []
     ambiguous_keywords: list[str] = []

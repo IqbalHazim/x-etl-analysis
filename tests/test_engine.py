@@ -71,11 +71,44 @@ def test_brief_sarcasm_example_is_flagged(engine):
     assert "sarcasm_marker" in r.review_reasons
 
 
-def test_no_keyword_gives_default_score_and_review(engine):
+def test_no_keyword_gives_default_score_without_review(engine):
     r = engine.score("Hari ini hujan")
     assert r.sentiment_score == 3
     assert r.confidence == 0
-    assert "no_sentiment_keyword" in r.review_reasons
+    assert not r.needs_review  # flag_no_keyword: false in rules.yaml
+
+
+def test_no_keyword_review_flag_is_configurable(rules):
+    flag_rules = rules.model_copy(deep=True)
+    flag_rules.review.flag_no_keyword = True
+    engine = Engine(load_codebook(CONFIG / "codebook.yaml"), flag_rules)
+    assert "no_sentiment_keyword" in engine.score("Hari ini hujan").review_reasons
+
+
+@pytest.mark.parametrize("text", ["balik ke tanah air", "lebih baik duduk rumah",
+                                  "anak aku pergi sekolah menengah"])  # fmt: skip
+def test_ignore_phrases_are_not_scored(engine, text):
+    r = engine.score(text)
+    assert r.matches == []
+
+
+def test_keyword_outside_ignore_phrase_still_matches(engine):
+    r = engine.score("depa rampas tanah orang")
+    assert [m.keyword for m in r.matches if m.dimension == "sentiment"] == ["tanah"]
+    assert r.sentiment_score == 1
+
+
+def test_negation_exempt_topic_word_is_not_flipped(engine):
+    r = engine.score("x beranak pun ramai")
+    assert r.sentiment_score == 1
+    assert r.legitimacy["pragmatic"] == "Denied"
+
+
+def test_ignore_phrase_that_is_also_a_keyword_is_rejected(rules):
+    bad = rules.model_copy(deep=True)
+    bad.matching.ignore_phrases.append("tak adil")
+    with pytest.raises(ValueError, match="tak adil"):
+        Engine(load_codebook(CONFIG / "codebook.yaml"), bad)
 
 
 def test_mixed_polarity_is_flagged(engine):
