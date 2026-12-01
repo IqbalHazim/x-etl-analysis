@@ -65,4 +65,7 @@ review:
   sarcasm_markers: [wah, konon, kononnya, yeah right, pandai la, pandai lah, bagus la,
                     bagus lah, hebat la, hebat lah, sure lah, great job]
   # Keywords with more than one common meaning ("haram" = non-halal or illegal).
-  ambiguous_keywords: [haram, best, buang, jual, baik, curi]
+  # The everyday words added in codebook v2 (sekolah, kebun, tanah, beranak,
+  # berlambak) are only negative in context, e.g. "rampas tanah" vs "duk sekolah".
+  ambiguous_keywords: [haram, best, buang, jual, baik, curi,
+                       sekolah, kebun, tanah, beranak, berlambak]

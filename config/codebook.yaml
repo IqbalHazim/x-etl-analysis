@@ -1,7 +1,7 @@
 # Keyword codebook: the only place keywords live. The code reads this file;
 # never hardcode keywords in Python.
 # Source: "Brief for developer" PDF, sections 2 and 3.
-version: 1
+version: 2  # v2: updated brief 2026-11-06 (penyamun, parasit, beranak, berlambak, sekolah, kebun, tanah, kesian)
 
 sentiment:
   1:
@@ -39,6 +39,14 @@ sentiment:
       - penjenayah
       - tak nak beli
       - boikot
+      # added in the updated brief (2026-11-06)
+      - penyamun
+      - parasit
+      - beranak
+      - berlambak
+      - sekolah
+      - kebun
+      - tanah
   2:
     band: Negative (mild)
     en:
@@ -248,6 +256,14 @@ legitimacy:
         - tak bersih
         - kotor
         - tak nak beli
+        # added in the updated brief (2026-11-06)
+        - penyamun
+        - parasit
+        - beranak
+        - berlambak
+        - sekolah
+        - kebun
+        - tanah
   moral:
     granted:
       en:
@@ -266,6 +282,7 @@ legitimacy:
         - kemanusiaan
         - perlu tolong
         - kasihan
+        - kesian  # added in the updated brief (2026-11-06)
         - hak asasi
     denied:
       en:
